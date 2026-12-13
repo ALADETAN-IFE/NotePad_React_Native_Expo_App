@@ -26,7 +26,7 @@
     "expo-dev-client": "~59.0.0",
     "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
-    "expo-image": "~3.0.11",
+    "expo-image": "~58.0.19",
     "expo-linking": "~58.0.17",
     "expo-router": "~59.0.0",
     "expo-splash-screen": "~58.0.15",
