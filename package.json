@@ -20,7 +20,7 @@
     "@react-navigation/bottom-tabs": "^7.22.1",
     "@react-navigation/elements": "^2.9.47",
     "@react-navigation/native": "^7.5.3",
-    "expo": "~58.1.3",
+    "expo": "~59.0.0",
     "expo-blur": "~58.0.6",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~59.0.0",
