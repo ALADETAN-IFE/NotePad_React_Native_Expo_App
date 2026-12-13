@@ -24,7 +24,7 @@
     "expo-blur": "~15.0.8",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.23",
-    "expo-font": "~14.0.11",
+    "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
     "expo-image": "~3.0.11",
     "expo-linking": "~58.0.17",
