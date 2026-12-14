@@ -6,3 +6,5 @@ interface Note {
     updatedAt: string;
     color: string;
 }
+
+declare module "*.css";
