@@ -1,17 +1,52 @@
-import { navigate } from "expo-router/build/global-state/routing";
-import { Text, TouchableOpacity } from "react-native";
+import { formatNoteDate } from "@/lib/AsynStorage";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { Text, TouchableOpacity, View } from "react-native";
 
-const NoteCard = ({ note }: { note: Note }) => {
+interface NoteCardProps {
+  note: Note;
+  onTogglePin?: (id: string) => void;
+}
+
+const NoteCard = ({ note, onTogglePin }: NoteCardProps) => {
+  const dateLabel = formatNoteDate(note.updatedAt || note.createdAt);
+
   return (
     <TouchableOpacity
-      className={`w-[47%] h-[120px] text-white ${note.color} rounded-lg p-2.5 mt-1 mb-5 gap-4`} 
-      onPress={()=> { navigate({ pathname: "/note/[id]", params: { id: note.id } }) }} >
-        <Text className="text-white text-2xl" numberOfLines={1} ellipsizeMode="tail">
-          {note.title}
-        </Text>
-        <Text className="text-white text-base" numberOfLines={2} ellipsizeMode="tail">
+      activeOpacity={0.85}
+      className={`w-[48.5%] min-h-[132px] ${note.color || "bg-yellow-400"} rounded-xl p-3 mb-3 justify-between`}
+      onPress={() =>
+        router.push({ pathname: "/note/[id]", params: { id: note.id } })
+      }
+      onLongPress={() => onTogglePin?.(note.id)}
+    >
+      <View className="gap-1.5">
+        <View className="flex-row items-center justify-between gap-1">
+          <Text
+            className="text-white text-xl font-bold flex-1"
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
+            {note.title}
+          </Text>
+          {note.pinned && (
+            <Ionicons name="pin" size={16} color="#ffffff" />
+          )}
+        </View>
+        <Text
+          className="text-white/95 text-sm leading-5"
+          numberOfLines={3}
+          ellipsizeMode="tail"
+        >
           {note.content}
         </Text>
+      </View>
+
+      {dateLabel ? (
+        <Text className="text-white/75 text-[11px] mt-2" numberOfLines={1}>
+          {dateLabel}
+        </Text>
+      ) : null}
     </TouchableOpacity>
   );
 };

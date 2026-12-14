@@ -1,88 +1,69 @@
 import AddNoteBtn from "@/components/AddNoteBtn";
-import AddNoteForm from "@/components/AddNoteForm";
-import MessageModal from "@/components/MessageModal";
+import AddNoteForm, { NOTE_COLORS } from "@/components/AddNoteForm";
 import NoteCard from "@/components/NoteCard";
 import SearchBar from "@/components/SearchBar";
-import { createNote, loadAllNote } from "@/lib/AsynStorage";
-import { useNavigation } from "expo-router";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Text, View } from "react-native";
+import {
+  createNote,
+  generateNoteId,
+  loadAllNote,
+  sortNotes,
+  togglePinNote,
+} from "@/lib/AsynStorage";
+import * as Haptics from "expo-haptics";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Platform,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 export default function Index() {
-  const navigation = useNavigation();
-
   const [loading, setLoading] = useState<boolean>(false);
   const [notes, setNotes] = useState<Note[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState<string>("");
-  const [searchNotes, setSearchNotes] = useState<Note[]>([]);
-  const [emptySearch, setEmptySearch] = useState<boolean>(false);
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [isAddingNote, setIsAddingNote] = useState<boolean>(false);
-  const [modalVisible, setModalVisible] = useState<boolean>(false);
-  const [message, setMessage] = useState<string>("hello");
 
-  const fetchNotes = async () => {
+  const fetchNotes = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
-      const notes = await loadAllNote();
-      setNotes(notes);
-      setEmptySearch(false);
-    } catch (error) {
+      const loaded = await loadAllNote();
+      setNotes(loaded);
+    } catch (err) {
       setError("Error loading notes");
-      console.error("error loading notes", error);
-      alert(error);
+      console.error("error loading notes", err);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  useEffect(() => {
-    fetchNotes();
-    const unsubscribe = navigation.addListener("focus", () => {
+  useFocusEffect(
+    useCallback(() => {
       fetchNotes();
+    }, [fetchNotes])
+  );
+
+  const filteredNotes = useMemo(() => {
+    const query = searchInput.trim().toLowerCase();
+    return notes.filter((note) => {
+      if (selectedColor && note.color !== selectedColor) {
+        return false;
+      }
+      if (!query) return true;
+      return (
+        note.title.toLowerCase().includes(query) ||
+        note.content.toLowerCase().includes(query)
+      );
     });
-
-    return unsubscribe;
-  }, [navigation]);
-
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      handleSearch(searchInput);
-    }, 500);
-
-    return () => {
-      clearTimeout(timeoutId);
-    };
-  }, [searchInput]);
-
-  const handleSearch = (text: string) => {
-    // Implement search logic here
-    if (notes.length < 1 && text.trim() !== "") {
-      // console.log("no notes found");
-      setModalVisible(true);
-      setSearchNotes([]);
-      setEmptySearch(false);
-      return;
-    }
-    if (text.trim() === "" || text.length < 1) {
-      // console.log("empty");
-      setSearchNotes([]);
-      setEmptySearch(false);
-      return;
-    }
-    const note = notes.filter(
-      (e) => e.title.includes(text) || e.content.includes(text)
-    );
-    if (note.length > 0) {
-      setEmptySearch(false);
-      setSearchNotes(note);
-    } else {
-      setEmptySearch(true);
-    }
-    // console.log(text);
-    // console.log(searchNotes);
-    // console.log(emptySearch);
-  };
+  }, [notes, searchInput, selectedColor]);
 
   const addNote = async (note: {
     title: string;
@@ -90,94 +71,157 @@ export default function Index() {
     color: string;
   }) => {
     try {
-      const newNote = {
-        title: note.title,
-        content: note.content,
+      const now = new Date().toISOString();
+      const newNote: Note = {
+        title: note.title.trim(),
+        content: note.content.trim(),
         color: note.color,
-        createdAt: new Date().toString(),
-        updatedAt: new Date().toString(),
-        id: new Date().toString() + Math.random().toString(),
+        createdAt: now,
+        updatedAt: now,
+        id: generateNoteId(),
+        pinned: false,
       };
-      const message = await createNote(newNote);
-      alert(message);
+      await createNote(newNote);
+      if (Platform.OS !== "web") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+          () => {}
+        );
+      }
       setIsAddingNote(false);
       setSearchInput("");
-      setSearchNotes([]);
-      setEmptySearch(false);
-      fetchNotes();
-    } catch (error) {
-      console.error("Error adding note:", error);
-      alert(error);
+      setSelectedColor(null);
+      await fetchNotes();
+    } catch (err) {
+      console.error("Error adding note:", err);
+      Alert.alert("Error", "Could not save note.");
+    }
+  };
+
+  const handleTogglePin = async (id: string) => {
+    try {
+      const updated = await togglePinNote(id);
+      if (updated) {
+        if (Platform.OS !== "web") {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
+            () => {}
+          );
+        }
+        setNotes((prev) =>
+          sortNotes(prev.map((item) => (item.id === id ? updated : item)))
+        );
+      }
+    } catch (err) {
+      console.error("Error pinning note:", err);
     }
   };
 
   return (
-    <View className="flex-1 bg-slate-500 min-h-[100vh] relative pb-4">
-      <MessageModal
-        visible={modalVisible}
-        message={message}
-        onClose={() => setModalVisible(false)}
+    <View className="flex-1 bg-slate-500 relative">
+      <AddNoteForm
+        visible={isAddingNote}
+        onCancel={() => setIsAddingNote(false)}
+        onSubmit={addNote}
       />
-      {isAddingNote && (
-        <AddNoteForm
-          onCancel={() => setIsAddingNote(false)}
-          onSubmit={(note) => addNote(note)}
-        />
-      )}
-      <View className="p-4 relative flex-1">
-        <Text className="text-white text-3xl text-center mb-1">NotePad</Text>
-        <SearchBar
-          onChange={(text: string) => setSearchInput(text)}
-          value={searchInput}
-        />
+      <View className="p-4 flex-1">
+        <Text className="text-white text-3xl font-bold text-center mb-2">
+          NotePad
+        </Text>
+        <SearchBar onChange={setSearchInput} value={searchInput} />
 
-        {loading && (
-          <View className="h-[90vh] w-full  bg-slate-500 flex-1 justify-center items-center">
-            <ActivityIndicator size="large" color="#fff" />
-            <Text className="text-white">Loading...</Text>
+        {notes.length > 0 && (
+          <View className="mb-3">
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerClassName="px-2 gap-2 items-center"
+            >
+              <TouchableOpacity
+                onPress={() => setSelectedColor(null)}
+                className={`px-3 py-1 rounded-full border ${
+                  selectedColor === null
+                    ? "bg-white border-white"
+                    : "bg-slate-600 border-slate-400"
+                }`}
+              >
+                <Text
+                  className={`text-xs font-semibold ${
+                    selectedColor === null ? "text-slate-800" : "text-white"
+                  }`}
+                >
+                  All ({notes.length})
+                </Text>
+              </TouchableOpacity>
+              {NOTE_COLORS.map((color) => {
+                const isSelected = selectedColor === color;
+                return (
+                  <TouchableOpacity
+                    key={color}
+                    onPress={() =>
+                      setSelectedColor(isSelected ? null : color)
+                    }
+                    accessibilityLabel={`Filter by ${color}`}
+                    className={`w-7 h-7 rounded-full border-2 ${color} ${
+                      isSelected ? "border-white scale-110" : "border-transparent"
+                    }`}
+                  />
+                );
+              })}
+            </ScrollView>
           </View>
         )}
-        {error && (
-          <View className="w-full h-full bg-slate-500 flex-1 justify-center items-center">
-            <Text className="text-white">{error}</Text>
+
+        {loading && (
+          <View className="flex-1 justify-center items-center">
+            <ActivityIndicator size="large" color="#fff" />
+            <Text className="text-white mt-2">Loading...</Text>
+          </View>
+        )}
+
+        {!loading && error && (
+          <View className="flex-1 justify-center items-center">
+            <Text className="text-white text-base">{error}</Text>
           </View>
         )}
 
         {!loading &&
           !error &&
-          (notes.length > 0 ? (
-            emptySearch ? (
-              <View className="w-full h-full bg-slate-500 flex-1 justify-center items-center">
-                <Text className="text-white">
-                  Searched note does not exist found
-                </Text>
-              </View>
-            ) : (
-              <View className="flex-1 ">
-                <FlatList
-                  data={searchNotes.length > 0 ? searchNotes : notes}
-                  renderItem={({ item }: { item: Note }) => (
-                    <NoteCard note={item} />
-                  )}
-                  keyExtractor={(item) => item.id.toString()}
-                  showsVerticalScrollIndicator={false}
-                  contentContainerStyle={{ padding: 1, paddingBottom: 70 }}
-                  numColumns={2}
-                  columnWrapperStyle={{
-                    justifyContent: "space-between",
-                    gap: 7,
-                  }}
-                />
-              </View>
-            )
+          (notes.length === 0 ? (
+            <View className="flex-1 justify-center items-center px-6">
+              <Text className="text-white text-lg font-semibold">
+                No notes yet
+              </Text>
+              <Text className="text-white/75 text-sm mt-1 text-center">
+                Tap the + button below to create your first note.
+              </Text>
+            </View>
+          ) : filteredNotes.length === 0 ? (
+            <View className="flex-1 justify-center items-center px-6">
+              <Text className="text-white text-base font-medium">
+                No matching notes found
+              </Text>
+              <Text className="text-white/75 text-sm mt-1 text-center">
+                Try clearing your search or color filter.
+              </Text>
+            </View>
           ) : (
-            <View className="w-full h-full bg-slate-500 flex-1 justify-center items-center">
-              <Text className="text-white">No notes found</Text>
+            <View className="flex-1">
+              <FlatList
+                data={filteredNotes}
+                renderItem={({ item }: { item: Note }) => (
+                  <NoteCard note={item} onTogglePin={handleTogglePin} />
+                )}
+                keyExtractor={(item) => item.id.toString()}
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{ paddingBottom: 80 }}
+                numColumns={2}
+                columnWrapperStyle={{
+                  justifyContent: "space-between",
+                }}
+              />
             </View>
           ))}
-        <View>
-          <AddNoteBtn onPress={() => setIsAddingNote(true)} />
-        </View>
+
+        <AddNoteBtn onPress={() => setIsAddingNote(true)} />
       </View>
     </View>
   );
