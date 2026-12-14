@@ -17,7 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 const NoteScreen = () => {
   const navigation = useNavigation();
 
-  const { id } = useLocalSearchParams();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const [note, setNote] = useState<Note | null>(null);
   const [loading, setLoading] = useState<Boolean>(true);
   const [error, setError] = useState<string | null>(null);
