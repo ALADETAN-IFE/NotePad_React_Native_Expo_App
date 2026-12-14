@@ -1,96 +1,107 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-export const createNote = async (note: Note) => {
-  try {
-    const savedNotes = await AsyncStorage.getItem('notes');
-    const notes = savedNotes ? JSON.parse(savedNotes) : [];
+const NOTES_STORAGE_KEY = "notes";
 
-    // Add the new note to the array
-    notes.push(note);
+export const generateNoteId = (): string =>
+  `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 
-    await AsyncStorage.setItem('notes', JSON.stringify(notes));
-    return `${note.title} note saved successfully`;
-  } catch (error) {
-    console.error('Error saving note', error);
-     return 'Error saving note';
-  }
+const parseTimestamp = (value?: string): number => {
+  if (!value) return 0;
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? 0 : parsed;
 };
 
-export const loadOneNote = async (id: string ) => {
-  try {
-    const savedNotes = await AsyncStorage.getItem('notes');
-    if (savedNotes !== null) {
-      const parsedNotes = JSON.parse(savedNotes);
-      const note = parsedNotes.find((e: Note) => e.id === id);
-      if (note) {
-        return note;
-      }
+export const sortNotes = (notes: Note[]): Note[] =>
+  [...notes].sort((a, b) => {
+    if (Boolean(a.pinned) !== Boolean(b.pinned)) {
+      return a.pinned ? -1 : 1;
     }
-    return {};
-  } catch (error) {
-    console.error('Error loading one note', error);
-    return '';
-  }
+    const timeA = parseTimestamp(a.updatedAt) || parseTimestamp(a.createdAt);
+    const timeB = parseTimestamp(b.updatedAt) || parseTimestamp(b.createdAt);
+    return timeB - timeA;
+  });
+
+export const formatNoteDate = (value?: string): string => {
+  const ts = parseTimestamp(value);
+  if (!ts) return value || "";
+  return new Date(ts).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 };
 
-export const loadAllNote = async () => {
-  try {
-    const savedNotes = await AsyncStorage.getItem('notes');
-    if (savedNotes !== null) {
-      return JSON.parse(savedNotes);
-    }
-    return [];
-  } catch (error) {
-    console.error('Error loading note', error);
-    return 'Error loading note';
-  }
+export const createNote = async (note: Note): Promise<string> => {
+  const savedNotes = await AsyncStorage.getItem(NOTES_STORAGE_KEY);
+  const notes: Note[] = savedNotes ? JSON.parse(savedNotes) : [];
+  notes.push(note);
+  await AsyncStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
+  return `${note.title} note saved successfully`;
 };
 
-export const deleteOneNote = async (id: string | number) => {
-  try {
-      const savedNotes = await AsyncStorage.getItem('notes');
-    if (savedNotes) {
-      const notes = JSON.parse(savedNotes);
-      const filteredNotes = notes.filter((e: Note) => e.id !== id);
-
-      await AsyncStorage.setItem('notes', JSON.stringify(filteredNotes));
-      return 'Note deleted successfully';
-    }
-    return 'Note not found';
-  } catch (error) {
-    console.error('Error deleting note', error);
-  }
+export const loadOneNote = async (id: string): Promise<Note | null> => {
+  const savedNotes = await AsyncStorage.getItem(NOTES_STORAGE_KEY);
+  if (!savedNotes) return null;
+  const parsedNotes: Note[] = JSON.parse(savedNotes);
+  return parsedNotes.find((e) => e.id === id) ?? null;
 };
 
-export const deleteAllNote = async () => {
-  try {
-    await AsyncStorage.removeItem('notes');
-    const allNotes = await AsyncStorage.getAllKeys();
-    if (allNotes.length === 0) {
-      console.log('All notes deleted');
-      return "All notes deleted";
-    }
-  } catch (error) {
-    console.error('Error deleting all note', error);
-  }
+export const loadAllNote = async (): Promise<Note[]> => {
+  const savedNotes = await AsyncStorage.getItem(NOTES_STORAGE_KEY);
+  if (!savedNotes) return [];
+  const parsed: Note[] = JSON.parse(savedNotes);
+  return Array.isArray(parsed) ? sortNotes(parsed) : [];
 };
 
-export const updateNote = async (id: string, updatedNote: Note) => {
-  try {
-    const savedNotes = await AsyncStorage.getItem('notes');
-    if (savedNotes) {
-      const notes = JSON.parse(savedNotes);
-      const noteIndex = notes.findIndex((e: Note) => e.id === id);
-      console.log('noteIndex', noteIndex);
+export const deleteOneNote = async (id: string | number): Promise<string> => {
+  const savedNotes = await AsyncStorage.getItem(NOTES_STORAGE_KEY);
+  if (!savedNotes) return "Note not found";
+  const notes: Note[] = JSON.parse(savedNotes);
+  const filteredNotes = notes.filter((e) => e.id !== id);
+  await AsyncStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(filteredNotes));
+  return "Note deleted successfully";
+};
 
-      if (noteIndex !== -1) {
-        notes[noteIndex] = { ...notes[noteIndex], ...updatedNote };
-        await AsyncStorage.setItem('notes', JSON.stringify(notes));
-        return 'Note updated successfully';
-      }
-    }
-    return 'Note not found';
-  } catch (error) {
-    console.error('Error updating note', error);
+export const deleteAllNote = async (): Promise<string> => {
+  await AsyncStorage.removeItem(NOTES_STORAGE_KEY);
+  return "All notes deleted";
+};
+
+export const updateNote = async (
+  id: string,
+  updatedNote: Partial<Note>
+): Promise<string> => {
+  const savedNotes = await AsyncStorage.getItem(NOTES_STORAGE_KEY);
+  if (!savedNotes) return "Note not found";
+  const notes: Note[] = JSON.parse(savedNotes);
+  const noteIndex = notes.findIndex((e) => e.id === id);
+
+  if (noteIndex !== -1) {
+    notes[noteIndex] = {
+      ...notes[noteIndex],
+      ...updatedNote,
+      updatedAt: updatedNote.updatedAt ?? new Date().toISOString(),
+    };
+    await AsyncStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
+    return "Note updated successfully";
   }
-}
+  return "Note not found";
+};
+
+export const togglePinNote = async (id: string): Promise<Note | null> => {
+  const savedNotes = await AsyncStorage.getItem(NOTES_STORAGE_KEY);
+  if (!savedNotes) return null;
+  const notes: Note[] = JSON.parse(savedNotes);
+  const noteIndex = notes.findIndex((e) => e.id === id);
+  if (noteIndex === -1) return null;
+
+  const updated: Note = {
+    ...notes[noteIndex],
+    pinned: !notes[noteIndex].pinned,
+  };
+  notes[noteIndex] = updated;
+  await AsyncStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
+  return updated;
+};
