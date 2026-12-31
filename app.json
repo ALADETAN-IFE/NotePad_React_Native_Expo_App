@@ -5,7 +5,7 @@
     "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/images/logo1024x1024.png",
-    "scheme": "myapp",
+    "scheme": "notepad",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
