@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import * as Updates from "expo-updates";
 import React from "react";
 import { Modal, Text, TouchableOpacity, View } from "react-native";
@@ -20,7 +21,7 @@ const UpdatePopup: React.FC<UpdatePopupProps> = ({
       await Updates.fetchUpdateAsync();
       await Updates.reloadAsync();
     } catch (error) {
-      console.error("Error updating app:", error);
+      logger.error("updates", "Error fetching or reloading OTA update", { error });
     }
   };
 

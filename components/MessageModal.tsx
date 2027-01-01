@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Animated, Modal, Text, TouchableOpacity, View } from "react-native";
 
 interface MessageModalProps {
@@ -17,25 +17,34 @@ const MessageModal = ({
   onClose,
 }: MessageModalProps) => {
   const [modalVisibleAnimated, setModalVisibleAnimated] = useState(visible);
-  const opacity = useRef(new Animated.Value(0)).current;
+  const [opacity] = useState(() => new Animated.Value(visible ? 1 : 0));
 
   useEffect(() => {
+    let active = true;
     if (visible) {
-      setModalVisibleAnimated(true);
-      Animated.timing(opacity, {
-        toValue: 1,
-        duration: 200,
-        useNativeDriver: true,
-      }).start();
+      Promise.resolve().then(() => {
+        if (!active) return;
+        setModalVisibleAnimated(true);
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }).start();
+      });
     } else {
       Animated.timing(opacity, {
         toValue: 0,
         duration: 200,
         useNativeDriver: true,
       }).start(() => {
-        setModalVisibleAnimated(false);
+        if (active) {
+          setModalVisibleAnimated(false);
+        }
       });
     }
+    return () => {
+      active = false;
+    };
   }, [visible, opacity]);
 
   return (

@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { NOTE_COLORS } from "@/components/AddNoteForm";
 import MessageModal from "@/components/MessageModal";
 import {
@@ -51,14 +52,17 @@ const NoteScreen = () => {
       setEditingNote(loaded);
     } catch (err) {
       setError("Error loading note");
-      console.error(err);
+      logger.error("note-detail", "Error loading note", { noteId, error: err });
     } finally {
       setLoading(false);
     }
   }, [noteId]);
 
   useEffect(() => {
-    fetchNote();
+    const timer = setTimeout(() => {
+      void fetchNote();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [fetchNote]);
 
   const handleSave = async () => {
@@ -83,7 +87,7 @@ const NoteScreen = () => {
       setIsEditing(false);
       await fetchNote();
     } catch (err) {
-      console.error("Error updating note:", err);
+      logger.error("note-detail", "Error updating note", { noteId, error: err });
       Alert.alert("Error", "Could not update note.");
     } finally {
       setIsSaving(false);
@@ -103,7 +107,7 @@ const NoteScreen = () => {
       }
       router.back();
     } catch (err) {
-      console.error("Error deleting note:", err);
+      logger.error("note-detail", "Error deleting note", { noteId, error: err });
       Alert.alert("Error", "Could not delete note.");
       setIsDeleting(false);
     }
@@ -123,7 +127,7 @@ const NoteScreen = () => {
         setEditingNote(updated);
       }
     } catch (err) {
-      console.error("Error pinning note:", err);
+      logger.error("note-detail", "Error pinning note", { noteId, error: err });
     }
   };
 
@@ -135,7 +139,7 @@ const NoteScreen = () => {
         message: `${note.title}\n\n${note.content}`,
       });
     } catch (err) {
-      console.error("Error sharing note:", err);
+      logger.error("note-detail", "Error sharing note", { noteId, error: err });
     }
   };
 
