@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import AddNoteBtn from "@/components/AddNoteBtn";
 import AddNoteForm, { NOTE_COLORS } from "@/components/AddNoteForm";
 import NoteCard from "@/components/NoteCard";
@@ -39,7 +40,7 @@ export default function Index() {
       setNotes(loaded);
     } catch (err) {
       setError("Error loading notes");
-      console.error("error loading notes", err);
+      logger.error("notes", "Error loading notes", { error: err });
     } finally {
       setLoading(false);
     }
@@ -92,7 +93,7 @@ export default function Index() {
       setSelectedColor(null);
       await fetchNotes();
     } catch (err) {
-      console.error("Error adding note:", err);
+      logger.error("notes", "Error adding note", { error: err });
       Alert.alert("Error", "Could not save note.");
     }
   };
@@ -111,7 +112,7 @@ export default function Index() {
         );
       }
     } catch (err) {
-      console.error("Error pinning note:", err);
+      logger.error("notes", "Error pinning note", { id, error: err });
     }
   };
 
