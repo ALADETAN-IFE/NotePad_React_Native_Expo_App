@@ -1,0 +1,47 @@
+﻿name: CI Lint
+
+on:
+  push:
+    branches: ["dev", "main"]
+    paths:
+      - "app/**"
+      - "components/**"
+      - "hooks/**"
+      - "lib/**"
+      - "types/**"
+      - "eslint.config.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/ci-lint.yml"
+  pull_request:
+    branches: ["dev", "main"]
+    paths:
+      - "app/**"
+      - "components/**"
+      - "hooks/**"
+      - "lib/**"
+      - "types/**"
+      - "eslint.config.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/ci-lint.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: ESLint Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+      - run: npm ci
+      - run: npx expo lint
