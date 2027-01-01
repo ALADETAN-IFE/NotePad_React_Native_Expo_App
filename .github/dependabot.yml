@@ -1,4 +1,4 @@
-﻿# Dependabot configuration
+# Dependabot configuration
 version: 2
 updates:
   - package-ecosystem: "npm"
@@ -16,3 +16,5 @@ updates:
         versions: [">=10.0.0"]
       - dependency-name: "@babel/core"
         versions: [">=8.0.0"]
+      - dependency-name: "typescript"
+        versions: [">=6.0.0"]
