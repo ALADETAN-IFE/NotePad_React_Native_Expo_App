@@ -59,7 +59,10 @@ const NoteScreen = () => {
   }, [noteId]);
 
   useEffect(() => {
-    fetchNote();
+    const timer = setTimeout(() => {
+      void fetchNote();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [fetchNote]);
 
   const handleSave = async () => {
