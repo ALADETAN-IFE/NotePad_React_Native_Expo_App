@@ -44,12 +44,14 @@ const AddNoteForm = ({
   const [validationError, setValidationError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (visible) {
+    if (!visible) return;
+    const frame = requestAnimationFrame(() => {
       setTitle(main || "");
       setContent(about || "");
       setColor(style || getRandomColor());
       setValidationError(null);
-    }
+    });
+    return () => cancelAnimationFrame(frame);
   }, [visible, main, about, style]);
 
   const handleSubmit = () => {
