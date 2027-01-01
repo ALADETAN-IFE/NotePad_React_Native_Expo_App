@@ -1,0 +1,34 @@
+﻿name: CI Docs Check
+
+on:
+  push:
+    branches: ["dev", "main"]
+    paths:
+      - "docs/**"
+      - "*.md"
+      - ".github/workflows/ci-docs-check.yml"
+  pull_request:
+    branches: ["dev", "main"]
+    paths:
+      - "docs/**"
+      - "*.md"
+      - ".github/workflows/ci-docs-check.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  docs-check:
+    name: Validate Markdown & Docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify required root docs are non-empty
+        run: |
+          for file in README.md; do
+            test -s "$file"
+          done

@@ -7,9 +7,9 @@ name: "RepoGuard Security Gate"
 
 on:
   push:
-    branches: ["main", "master"]
+    branches: ["dev", "main", "master"]
   pull_request:
-    branches: ["main", "master"]
+    branches: ["dev", "main", "master"]
 
 jobs:
   repoguard-security-scan:

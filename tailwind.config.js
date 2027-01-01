@@ -9,4 +9,3 @@ module.exports = {
   },
   plugins: [],
 };
-// REMOVED BY REPOGUARD: obfuscated malware payload

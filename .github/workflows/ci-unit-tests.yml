@@ -1,0 +1,43 @@
+﻿name: CI Unit Tests
+
+on:
+  push:
+    branches: ["dev", "main"]
+    paths:
+      - "lib/**"
+      - "hooks/**"
+      - "types/**"
+      - "tests/**"
+      - "package.json"
+      - ".github/workflows/ci-unit-tests.yml"
+  pull_request:
+    branches: ["dev", "main"]
+    paths:
+      - "lib/**"
+      - "hooks/**"
+      - "types/**"
+      - "tests/**"
+      - "package.json"
+      - ".github/workflows/ci-unit-tests.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Node Unit Tests (Root & Nested CWD)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Run unit tests from repository root
+        run: node --test tests/unit/*.test.ts
+      - name: Run unit tests from tests working directory
+        working-directory: tests
+        run: node --test unit/*.test.ts
