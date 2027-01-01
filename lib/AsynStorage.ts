@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { Note } from "../types/note";
 
 const NOTES_STORAGE_KEY = "notes";
 
