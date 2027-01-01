@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import * as Updates from "expo-updates";
 import { useEffect, useState } from "react";
 
@@ -11,7 +12,7 @@ export function useCheckForUpdates() {
     const check = async () => {
       try {
         if(__DEV__) { setUpdateMessage("Development mode - skipping update check."); return; } // Skip update check in development mode
-        console.log('Runtime version:', Updates.runtimeVersion);
+        logger.debug("updates", "Checking for OTA updates", { runtimeVersion: Updates.runtimeVersion });
         const update = await Updates.checkForUpdateAsync();
         if (update.isAvailable) {
           setUpdateMessage("Update available. Reload to update.");
@@ -21,7 +22,7 @@ export function useCheckForUpdates() {
           setIsUpdateAvailable(false);
         }
       } catch (error) {
-        console.error("Error checking for updates", error);
+        logger.error("updates", "Error checking for updates", { error });
         setUpdateMessage("Error checking for updates.");
         setIsUpdateAvailable(false);
       }
